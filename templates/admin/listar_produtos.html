@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+        <h2 class="mb-0">Produtos</h2>
+    </div>
+    <a href="{{ url_for('admin.importar_excel') }}" class="btn btn-success"><i class="bi bi-upload me-1"></i>Importar</a>
+</div>
+
+<!-- Filtros (mantidos, com ajustes de tamanho) -->
+<form method="GET" class="row g-2 mb-4">
+    <div class="col-md-2">
+        <label for="setor_id" class="form-label">Setor</label>
+        <select class="form-select" id="setor_id" name="setor_id">
+            <option value="">Todos</option>
+            {% for s in setores %}
+            <option value="{{ s.id }}" {{ 'selected' if filtros.get('setor_id') == s.id|string }}>{{ s.nome }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label for="status" class="form-label">Status</label>
+        <select class="form-select" id="status" name="status">
+            <option value="">Todos</option>
+            <option value="ativo" {{ 'selected' if filtros.get('status') == 'ativo' }}>Ativo</option>
+            <option value="pendente" {{ 'selected' if filtros.get('status') == 'pendente' }}>Pendente</option>
+            <option value="inativo" {{ 'selected' if filtros.get('status') == 'inativo' }}>Inativo</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label for="categoria" class="form-label">Grupo</label>
+        <select class="form-select" id="categoria" name="categoria">
+            <option value="">Todos</option>
+            {% for cat in categorias %}
+                {% if cat.categoria %}
+                <option value="{{ cat.categoria }}" {{ 'selected' if filtros.get('categoria') == cat.categoria }}>{{ cat.categoria }}</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label for="unidade" class="form-label">Unidade de Estoque</label>
+        <select class="form-select" id="unidade" name="unidade">
+            <option value="">Todas</option>
+            {% for un in unidades %}
+                {% if un.unidade %}
+                <option value="{{ un.unidade }}" {{ 'selected' if filtros.get('unidade') == un.unidade }}>{{ un.unidade }}</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label for="busca" class="form-label">Buscar</label>
+        <input type="text" class="form-control" id="busca" name="busca" placeholder="Nome ou código" value="{{ filtros.get('busca', '') }}">
+    </div>
+    <div class="col-md-1 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+    </div>
+</form>
+
+<!-- ========== VISÃO DESKTOP (tabela) ========== -->
+<div class="d-none d-md-block">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Nome</th>
+                <th>Grupo</th>
+                <th>Unid. Estoque</th>
+                <th>Unid. Consumo</th>
+                <th>Valor Custo</th>
+                <th>Status</th>
+                <th>Estoque por Setor</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for p in produtos %}
+            <tr>
+                <td>{{ p.codigo_externo }}</td>
+                <td>{{ p.nome }}</td>
+                <td>{{ p.categoria or '—' }}</td>
+                <td>{{ p.unidade }}</td>
+                <td>{{ p.unidade_consumo or '—' }}</td>
+                <td>{{ "R$ %.2f"|format(p.valor_custo) if p.valor_custo is not none else '—' }}</td>
+                <td>
+                    {% if p.status == 'ativo' %}<span class="badge bg-success">Ativo</span>
+                    {% elif p.status == 'pendente' %}<span class="badge bg-warning text-dark">Pendente</span>
+                    {% else %}<span class="badge bg-secondary">Inativo</span>{% endif %}
+                </td>
+                <td>
+                    {% set estoques = p.estoques_setor %}
+                    {% if estoques.count() %}
+                        {% for es in estoques %}
+                            <span class="badge bg-info text-dark me-1">{{ es.setor.nome }}: {{ es.quantidade }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="8">Nenhum produto encontrado.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- ========== VISÃO MOBILE (cards) ========== -->
+<div class="d-md-none">
+    {% for p in produtos %}
+    <div class="card mb-3">
+        <div class="card-body py-2 px-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <strong>{{ p.codigo_externo }}</strong>
+                    <div class="text-truncate" title="{{ p.nome }}">{{ p.nome }}</div>
+                </div>
+                <div>
+                    {% if p.status == 'ativo' %}<span class="badge bg-success">Ativo</span>
+                    {% elif p.status == 'pendente' %}<span class="badge bg-warning text-dark">Pendente</span>
+                    {% else %}<span class="badge bg-secondary">Inativo</span>{% endif %}
+                </div>
+            </div>
+            <div class="row small mt-2">
+                <div class="col-6">
+                    <span class="text-muted">Grupo:</span> {{ p.categoria or '—' }}<br>
+                    <span class="text-muted">Est:</span> {{ p.unidade }}<br>
+                    <span class="text-muted">Cons:</span> {{ p.unidade_consumo or '—' }}
+                </div>
+                <div class="col-6">
+                    <span class="text-muted">Custo:</span> {{ "R$ %.2f"|format(p.valor_custo) if p.valor_custo is not none else '—' }}<br>
+                    {% set estoques = p.estoques_setor %}
+                    {% if estoques.count() %}
+                        {% for es in estoques %}
+                        <span class="badge bg-info text-dark me-1">{{ es.setor.nome }}: {{ es.quantidade }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted">Sem estoque</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+        <div class="alert alert-info">Nenhum produto encontrado.</div>
+    {% endfor %}
+</div>
+
+<!-- Paginação -->
+{% if total > per_page %}
+<nav class="d-flex justify-content-between align-items-center">
+    <div>
+        {% if page > 1 %}
+        <a href="?page={{ page - 1 }}&per_page={{ per_page }}{% for key, value in filtros.items() if key not in ['page','per_page'] %}&{{ key }}={{ value }}{% endfor %}" class="btn btn-outline-secondary btn-sm">Anterior</a>
+        {% endif %}
+    </div>
+    <span class="text-muted small">Página {{ page }} de {{ (total // per_page) + (1 if total % per_page else 0) }}</span>
+    <div>
+        {% if page * per_page < total %}
+        <a href="?page={{ page + 1 }}&per_page={{ per_page }}{% for key, value in filtros.items() if key not in ['page','per_page'] %}&{{ key }}={{ value }}{% endfor %}" class="btn btn-outline-secondary btn-sm">Próximo</a>
+        {% endif %}
+    </div>
+</nav>
+{% endif %}
+{% endblock %}

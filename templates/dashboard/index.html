@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="text-center mb-5">
+    <h1 class="display-5 fw-bold text-primary">Olá, {{ current_user.nome }}!</h1>
+    <p class="lead text-muted">Bem-vindo</p>
+</div>
+
+{% if current_user.perfil == 'admin' %}
+<!-- Cards de progresso dos inventários ativos -->
+{% if progresso_inventarios %}
+<div class="row g-4 mb-4">
+    {% for inv in progresso_inventarios %}
+    <div class="col-md-3">
+        <div class="card p-3 h-100">
+            <div class="card-body text-center">
+                <h6 class="card-title">{{ inv.setor }}</h6>
+                <small class="text-muted">{{ inv.referencia }}</small>
+                <div class="progress my-3" style="height: 20px;">
+                    <div class="progress-bar bg-{{ 'success' if inv.porcentagem == 100 else 'primary' }}" 
+                         role="progressbar" 
+                         style="width: {{ inv.porcentagem }}%;" 
+                         aria-valuenow="{{ inv.porcentagem }}" aria-valuemin="0" aria-valuemax="100">
+                        {{ inv.porcentagem }}%
+                    </div>
+                </div>
+                <p class="card-text mb-2">{{ inv.contados }}/{{ inv.total_itens }} itens contados</p>
+                <a href="{{ url_for('contagem.tela_contagem', inventario_id=inv.id) }}" class="btn btn-sm btn-outline-primary">Acessar Contagem</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">Nenhum inventário ativo no momento.</div>
+{% endif %}
+
+<!-- Acessos rápidos (segunda linha) -->
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card p-4 h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-people-fill card-icon text-primary"></i>
+                <h5 class="card-title">Usuários</h5>
+                <p class="card-text">Gerencie os acessos e perfis dos colaboradores.</p>
+                <a href="{{ url_for('admin.listar_usuarios') }}" class="btn btn-primary stretched-link">Acessar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4 h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-geo-alt-fill card-icon text-success"></i>
+                <h5 class="card-title">Setores</h5>
+                <p class="card-text">Cadastre os setores que terão contagens separadas.</p>
+                <a href="{{ url_for('admin.listar_setores') }}" class="btn btn-success stretched-link">Acessar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4 h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-box-seam-fill card-icon text-warning"></i>
+                <h5 class="card-title">Produtos</h5>
+                <p class="card-text">Visualize e filtre o catálogo de produtos.</p>
+                <a href="{{ url_for('admin.listar_produtos') }}" class="btn btn-warning stretched-link">Acessar</a>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row g-4 mt-2">
+    <div class="col-md-4">
+        <div class="card p-4 h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-upload card-icon text-info"></i>
+                <h5 class="card-title">Importar Excel</h5>
+                <p class="card-text">Atualize o estoque por setor via planilha.</p>
+                <a href="{{ url_for('admin.importar_excel') }}" class="btn btn-info stretched-link">Importar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4 h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-clipboard-check card-icon text-secondary"></i>
+                <h5 class="card-title">Inventários</h5>
+                <p class="card-text">Crie e gerencie as contagens mensais.</p>
+                <a href="{{ url_for('admin.listar_inventarios') }}" class="btn btn-secondary stretched-link">Acessar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4 h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-calculator card-icon text-danger"></i>
+                <h5 class="card-title">Contagem do Mês</h5>
+                <p class="card-text">Realize a contagem física (inventário ativo).</p>
+                <a href="{{ url_for('contagem.iniciar_contagem') }}" class="btn btn-danger stretched-link">Iniciar</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif current_user.perfil == 'operador' %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card p-5 text-center">
+            <div class="card-body">
+                <i class="bi bi-calculator-fill card-icon text-primary" style="font-size: 3rem;"></i>
+                <h3 class="card-title mt-3">Contagem do Mês</h3>
+                <p class="card-text">Realize a contagem física dos produtos do seu setor.</p>
+                <a href="{{ url_for('contagem.iniciar_contagem') }}" class="btn btn-primary btn-lg px-5">Iniciar Contagem</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif current_user.perfil == 'visualizador' %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card p-5 text-center">
+            <div class="card-body">
+                <i class="bi bi-bar-chart-fill card-icon text-success" style="font-size: 3rem;"></i>
+                <h3 class="card-title mt-3">Relatórios</h3>
+                <p class="card-text">Consulte as divergências dos inventários fechados.</p>
+                <a href="{{ url_for('relatorios.index') }}" class="btn btn-success btn-lg px-5">Ver Relatórios</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

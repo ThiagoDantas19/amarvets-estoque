@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Itens do Inventário {{ inv.referencia }} <small class="text-muted">({{ inv.setor.nome }})</small></h2>
+
+<!-- Filtros -->
+<form method="GET" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-4">
+        <label for="busca" class="form-label">Buscar produto</label>
+        <input type="text" class="form-control" id="busca" name="busca" value="{{ busca }}" placeholder="Nome ou código">
+    </div>
+    <div class="col-md-3">
+        <label for="status_contagem" class="form-label">Contagem</label>
+        <select class="form-select" id="status_contagem" name="status_contagem">
+            <option value="todos" {{ 'selected' if status_contagem == 'todos' }}>Todos</option>
+            <option value="contados" {{ 'selected' if status_contagem == 'contados' }}>Contados</option>
+            <option value="nao_contados" {{ 'selected' if status_contagem == 'nao_contados' }}>Não contados</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+    </div>
+    <div class="col-md-3 text-end align-self-end">
+        <small class="text-muted">{{ itens.count() }} itens</small>
+    </div>
+</form>
+
+<table class="table table-sm table-hover">
+    <thead>
+        <tr>
+            <th>Código</th>
+            <th>Produto</th>
+            <th>Unid. Est</th>
+            <th>Unid. Cons</th>
+            <th>Qtd Sistema</th>
+            <th>Contagem 1</th>
+            <th>Contagem 2</th>
+            <th>Divergência</th>
+            <th>Valor Custo</th>
+            <th>Obs.</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for item in itens %}
+        {% set diff = (item.qtd_contada - item.qtd_sistema) if item.qtd_contada is not none else None %}
+        <tr class="
+            {% if diff is not none %}
+                {% if diff != 0 %} table-danger {% else %} table-success {% endif %}
+            {% endif %}
+        ">
+            <td>{{ item.produto.codigo_externo }}</td>
+            <td>{{ item.produto.nome }}</td>
+            <td>{{ item.produto.unidade }}</td>
+            <td>{{ item.produto.unidade_consumo or '—' }}</td>
+            <td>{{ item.qtd_sistema }}</td>
+            <td>{{ item.qtd_contada if item.qtd_contada is not none else '—' }}</td>
+            <td>{{ item.qtd_contada2 if item.qtd_contada2 is not none else '—' }}</td>
+            <td>
+                {% if diff is not none %}
+                    {{ diff|round(2) }}
+                    {% if diff > 0 %}<span class="text-success">(sobra)</span>
+                    {% elif diff < 0 %}<span class="text-danger">(falta)</span>
+                    {% endif %}
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+            <td>{{ "R$ %.2f"|format(item.produto.valor_custo) if item.produto.valor_custo is not none else '—' }}</td>
+            <td>{{ item.observacao or '' }}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="10">Nenhum item encontrado.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+<a href="{{ url_for('relatorios.detalhe', inventario_id=inv.id) }}" class="btn btn-secondary">Voltar ao Dashboard</a>
+{% endblock %}

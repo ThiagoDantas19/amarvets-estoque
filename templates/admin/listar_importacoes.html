@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Log de Importações</h2>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Arquivo</th>
+            <th>Data</th>
+            <th>Total Linhas</th>
+            <th>Novos</th>
+            <th>Inativos</th>
+            <th>Importado por</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for log in importacoes %}
+        <tr>
+            <td>{{ log.nome_arquivo }}</td>
+            <td>{{ log.importado_em.strftime('%d/%m/%Y %H:%M') }}</td>
+            <td>{{ log.total_linhas }}</td>
+            <td>{{ log.novos }}</td>
+            <td>{{ log.inativos }}</td>
+            <td>{{ log.importado_por.nome }}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="6">Nenhuma importação registrada.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

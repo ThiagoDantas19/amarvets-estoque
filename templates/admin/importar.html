@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Importar Produtos (Excel)</h2>
+<p class="text-muted">Faça upload do arquivo exportado pelo sistema VERTIS.</p>
+
+<form method="POST" enctype="multipart/form-data">
+    <div class="mb-3">
+        <label for="setor_id" class="form-label">Setor de destino</label>
+        <select class="form-select" id="setor_id" name="setor_id" required>
+            <option value="">-- Selecione o setor --</option>
+            {% for s in setores %}
+            <option value="{{ s.id }}">{{ s.nome }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="arquivo" class="form-label">Selecione o arquivo Excel (.xlsx)</label>
+        <input type="file" class="form-control" id="arquivo" name="arquivo" accept=".xlsx,.xls" required>
+        <small class="text-muted">O sistema usará a coluna AA (qtd_saldo_atual) como quantidade para o setor.</small>
+    </div>
+    <button type="submit" class="btn btn-primary">Importar</button>
+    <a href="{{ url_for('admin.listar_produtos') }}" class="btn btn-secondary">Cancelar</a>
+</form>
+{% endblock %}

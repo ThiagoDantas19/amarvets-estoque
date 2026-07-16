@@ -1,0 +1,20 @@
+# Ambiente virtual
+venv/
+
+# Arquivos do Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Banco de dados SQLite
+*.db
+*.db-shm
+*.db-wal
+
+# Planilhas de teste (dados reais não devem ir para o repositório)
+*.xlsx
+*.csv
+
+# Arquivos de sistema
+.DS_Store
+Thumbs.db

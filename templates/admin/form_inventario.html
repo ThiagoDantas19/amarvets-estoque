@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h2>Novo Inventário</h2>
+        <form method="POST">
+            <div class="mb-3">
+                <label for="setor_id" class="form-label">Setor</label>
+                <select class="form-select" id="setor_id" name="setor_id" required onchange="atualizaUltimaImportacao()">
+                    <option value="">-- Selecione --</option>
+                    {% for s in setores %}
+                    <option value="{{ s.id }}" data-ultima="{{ s.ultima_importacao.strftime('%d/%m/%Y %H:%M') if s.ultima_importacao else 'Nunca' }}">
+                        {{ s.nome }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <small id="ultima-importacao" class="text-muted"></small>
+            </div>
+            <div class="mb-3">
+                <label for="mes_ano" class="form-label">Mês/Ano da contagem</label>
+                <input type="month" class="form-control" id="mes_ano" name="mes_ano"
+                       value="{{ mes_atual }}" required>
+                <small class="text-muted">A referência será gerada como "Setor - AAAA-MM".</small>
+            </div>
+            <button type="submit" class="btn btn-primary">Criar</button>
+            <a href="{{ url_for('admin.listar_inventarios') }}" class="btn btn-secondary">Cancelar</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function atualizaUltimaImportacao() {
+    const select = document.getElementById('setor_id');
+    const option = select.options[select.selectedIndex];
+    const ultima = option.getAttribute('data-ultima') || 'Nunca';
+    document.getElementById('ultima-importacao').textContent = 'Última importação: ' + ultima;
+}
+window.addEventListener('DOMContentLoaded', () => {
+    if (document.getElementById('setor_id').value) {
+        atualizaUltimaImportacao();
+    }
+});
+</script>
+{% endblock %}

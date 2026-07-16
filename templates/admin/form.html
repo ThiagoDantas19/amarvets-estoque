@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h2>{{ 'Editar' if usuario else 'Novo' }} Usuário</h2>
+        <form method="POST">
+            <div class="mb-3">
+                <label for="nome" class="form-label">Nome *</label>
+                <input type="text" class="form-control" id="nome" name="nome" 
+                       value="{{ usuario.nome if usuario else '' }}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="setor" class="form-label">Setor</label>
+                <input type="text" class="form-control" id="setor" name="setor"
+                       value="{{ usuario.setor if usuario and usuario.setor else '' }}">
+            </div>
+
+            <div class="mb-3">
+                <label for="perfil" class="form-label">Perfil *</label>
+                <select class="form-select" id="perfil" name="perfil" required>
+                    <option value="operador" {{ 'selected' if usuario and usuario.perfil == 'operador' }}>Operador</option>
+                    <option value="visualizador" {{ 'selected' if usuario and usuario.perfil == 'visualizador' }}>Visualizador</option>
+                    <option value="admin" {{ 'selected' if usuario and usuario.perfil == 'admin' }}>Admin</option>
+                </select>
+                {% if usuario and usuario.id == current_user.id %}
+                <small class="text-warning">Você é admin. Alterar seu próprio perfil pode restringir seu acesso.</small>
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+                <label for="senha" class="form-label">
+                    {% if usuario %}Nova Senha (deixe em branco para manter){% else %}Senha *{% endif %}
+                </label>
+                <input type="password" class="form-control" id="senha" name="senha"
+                       {{ 'required' if not usuario }}>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Salvar</button>
+                <a href="{{ url_for('admin.listar') }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

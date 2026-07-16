@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMARVETS – Contagem de Estoque</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Fonte Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+            min-height: 100vh;
+        }
+        .navbar {
+            background: #1e3a5f; /* azul petróleo escuro */
+            box-shadow: 0 4px 12px rgba(0,0,0,0.10);
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            letter-spacing: -0.3px;
+            color: #ffffff !important;
+            text-decoration: none;
+        }
+        .navbar-brand i {
+            margin-right: 6px;
+            color: #4fc3f7; /* azul claro para contraste */
+        }
+        .navbar-nav .nav-link {
+            color: rgba(255,255,255,0.85) !important;
+            font-weight: 500;
+            padding: 0.5rem 0.8rem;
+        }
+        .navbar-nav .nav-link:hover {
+            color: #ffffff !important;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+        }
+        .badge-perfil {
+            background: rgba(255,255,255,0.15);
+            color: #ffffff;
+            font-weight: 500;
+            padding: 0.25em 0.6em;
+            border-radius: 12px;
+        }
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.1);
+        }
+        .card-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .btn {
+            border-radius: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #2c5f8a, #1e3a5f);
+            border: none;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1e3a5f, #0f2a3f);
+        }
+        .table {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard.index') }}">
+                <i class="bi bi-clipboard-check"></i> AmarVet's
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item">
+                        <span class="nav-link text-white">
+                            <i class="bi bi-person-circle me-1"></i> {{ current_user.nome }}
+                            <span class="badge-perfil ms-1">{{ current_user.perfil }}</span>
+                        </span>
+                    </li>
+                    {% if current_user.perfil == 'admin' %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.listar_usuarios') }}"><i class="bi bi-people me-1"></i>Usuários</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.listar_setores') }}"><i class="bi bi-geo-alt me-1"></i>Setores</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.listar_produtos') }}"><i class="bi bi-box me-1"></i>Produtos</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.importar_excel') }}"><i class="bi bi-upload me-1"></i>Importar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.listar_inventarios') }}"><i class="bi bi-clipboard-data me-1"></i>Inventários</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('relatorios.index') }}"><i class="bi bi-bar-chart me-1"></i>Relatórios</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.listar_importacoes') }}"><i class="bi bi-journal-text me-1"></i>Logs</a></li>
+                    {% endif %}
+                    {% if current_user.perfil == 'visualizador' %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('relatorios.index') }}"><i class="bi bi-bar-chart me-1"></i>Relatórios</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-1"></i>Sair</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4 pb-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

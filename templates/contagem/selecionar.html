@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="text-center mb-5">
+    <h1 class="display-5 fw-bold text-primary">Selecione o Inventário</h1>
+    <p class="lead text-muted">Você tem mais de um inventário ativo. Escolha qual deseja contar.</p>
+</div>
+
+<div class="row g-4">
+    {% for item in inventarios %}
+    {% set inv = item.inventario %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex align-items-center mb-3">
+                    <i class="bi bi-clipboard-check fs-2 me-3 text-primary"></i>
+                    <div>
+                        <h5 class="card-title mb-0">{{ inv.referencia }}</h5>
+                        <span class="badge bg-info">{{ inv.setor.nome }}</span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <small class="text-muted">Progresso: {{ item.contados }}/{{ item.total }} itens</small>
+                    <div class="progress mt-1" style="height: 15px;">
+                        <div class="progress-bar bg-{{ 'success' if item.porcentagem == 100 else 'primary' }}" 
+                             role="progressbar" 
+                             style="width: {{ item.porcentagem }}%;" 
+                             aria-valuenow="{{ item.porcentagem }}" aria-valuemin="0" aria-valuemax="100">
+                            {{ item.porcentagem }}%
+                        </div>
+                    </div>
+                </div>
+                <a href="{{ url_for('contagem.tela_contagem', inventario_id=inv.id) }}" 
+                   class="btn btn-primary mt-auto">
+                    <i class="bi bi-arrow-right-circle me-1"></i> Acessar Contagem
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

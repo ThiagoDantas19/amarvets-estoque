@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex align-items-center gap-2">
+            <a href="{{ url_for('admin.listar_inventarios') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    <h2>Itens do Inventário {{ inventario.referencia }} <small class="text-muted">({{ inventario.setor.nome }})</small></h2>
+    </div>
+    <!-- <a href="{{ url_for('relatorios.exportar_excel', inventario_id=inventario.id) }}" class="btn btn-success btn-sm">
+        <i class="bi bi-file-excel"></i> Excel
+    </a> -->
+</div>
+<p>Status: {{ inventario.status }}</p>
+
+<!-- Cards de resumo (mantidos) -->
+<div class="row mb-4">
+    <div class="col-6 col-md-3 mb-2">
+        <div class="card text-bg-light">
+            <div class="card-body">
+                <h5 class="card-title">{{ total_itens }}</h5>
+                <p class="card-text">Total de Itens</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-2">
+        <div class="card text-bg-success">
+            <div class="card-body">
+                <h5 class="card-title">{{ itens_contados }}</h5>
+                <p class="card-text">Contados</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-2">
+        <div class="card text-bg-warning">
+            <div class="card-body">
+                <h5 class="card-title">{{ itens_nao_contados }}</h5>
+                <p class="card-text">Não Contados</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-2">
+        <div class="card text-bg-info">
+            <div class="card-body">
+                <h5 class="card-title">R$ {{ (valor_sobra - valor_falta)|round(2) }}</h5>
+                <p class="card-text">Saldo Financeiro</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficos (mantidos) -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5>Status da Contagem</h5>
+                <canvas id="graficoPizza" style="max-height: 250px;"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5>Divergências (Unidades)</h5>
+                <canvas id="graficoBarras" style="max-height: 250px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros (mantidos) -->
+<form method="GET" class="row g-2 mb-3 align-items-end">
+    <div class="col-12 col-md-4">
+        <label for="busca" class="form-label">Buscar produto</label>
+        <input type="text" class="form-control" id="busca" name="busca" value="{{ busca }}" placeholder="Nome ou código">
+    </div>
+    <div class="col-8 col-md-3">
+        <label for="status_contagem" class="form-label">Contagem</label>
+        <select class="form-select" id="status_contagem" name="status_contagem">
+            <option value="todos" {{ 'selected' if status_contagem == 'todos' }}>Todos</option>
+            <option value="contados" {{ 'selected' if status_contagem == 'contados' }}>Contados</option>
+            <option value="nao_contados" {{ 'selected' if status_contagem == 'nao_contados' }}>Não contados</option>
+        </select>
+    </div>
+    <div class="col-4 col-md-2 d-grid">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i></button>
+    </div>
+    <div class="col-12 col-md-3 text-md-end align-self-end">
+        <small class="text-muted">{{ itens.count() }} itens</small>
+    </div>
+</form>
+
+<!-- ========== VISÃO DESKTOP (tabela) ========== -->
+<div class="d-none d-md-block">
+    <table class="table table-sm table-hover">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Produto</th>
+                <th>Unid. Est</th>
+                <th>Unid. Cons</th>
+                <th>Qtd Sistema</th>
+                <th>Contagem 1</th>
+                <th>Contagem 2</th>
+                <th>Divergência</th>
+                <th>Perda/Ganho</th>
+                <th>Obs.</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in itens %}
+            {% set diff = (item.qtd_contada - item.qtd_sistema) if item.qtd_contada is not none else None %}
+            {% set valor_div = (diff * item.produto.valor_custo) if diff is not none and item.produto.valor_custo is not none else None %}
+            <tr class="
+                {% if diff is not none %}
+                    {% if diff != 0 %} table-danger {% else %} table-success {% endif %}
+                {% endif %}
+            ">
+                <td>{{ item.produto.codigo_externo }}</td>
+                <td>{{ item.produto.nome }}</td>
+                <td>{{ item.produto.unidade }}</td>
+                <td>{{ item.produto.unidade_consumo or '—' }}</td>
+                <td>{{ item.qtd_sistema }}</td>
+                <td>{{ item.qtd_contada if item.qtd_contada is not none else '—' }}</td>
+                <td>{{ item.qtd_contada2 if item.qtd_contada2 is not none else '—' }}</td>
+                <td>
+                    {% if diff is not none %}
+                        {{ diff|round(2) }}
+                        {% if diff > 0 %}<span class="text-success">(sobra)</span>
+                        {% elif diff < 0 %}<span class="text-danger">(falta)</span>
+                        {% endif %}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>
+                    {% if valor_div is not none %}
+                        R$ {{ "%.2f"|format(valor_div) }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>{{ item.observacao or '' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="10">Nenhum item encontrado.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- ========== VISÃO MOBILE (cards) ========== -->
+<div class="d-md-none">
+    {% for item in itens %}
+        {% set diff = (item.qtd_contada - item.qtd_sistema) if item.qtd_contada is not none else None %}
+        {% set valor_div = (diff * item.produto.valor_custo) if diff is not none and item.produto.valor_custo is not none else None %}
+        <div class="card mb-3 {{ 'border-success bg-success bg-opacity-10' if diff is not none and diff == 0 else '' }}{{ 'border-danger bg-danger bg-opacity-10' if diff is not none and diff != 0 else '' }}">
+            <div class="card-body py-2 px-3">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <strong>{{ item.produto.codigo_externo }}</strong>
+                        <div class="text-truncate" title="{{ item.produto.nome }}">{{ item.produto.nome }}</div>
+                    </div>
+                    {% if diff is not none %}
+                    <div>
+                        {% if diff == 0 %}
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                        {% else %}
+                            <i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="row small mt-2">
+                    <div class="col-6">
+                        <span class="text-muted">Est:</span> {{ item.produto.unidade }}<br>
+                        <span class="text-muted">Cons:</span> {{ item.produto.unidade_consumo or '—' }}
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted">Sistema:</span> {{ item.qtd_sistema }}<br>
+                        <span class="text-muted">C1:</span> {{ item.qtd_contada if item.qtd_contada is not none else '—' }}<br>
+                        <span class="text-muted">C2:</span> {{ item.qtd_contada2 if item.qtd_contada2 is not none else '—' }}
+                    </div>
+                </div>
+                {% if diff is not none %}
+                <div class="small mt-1">
+                    <span class="text-muted">Divergência:</span> {{ diff|round(2) }}
+                    {% if diff > 0 %}<span class="text-success">(sobra)</span>{% elif diff < 0 %}<span class="text-danger">(falta)</span>{% endif %}
+                    {% if valor_div is not none %}
+                        | <span class="text-muted">Impacto:</span> R$ {{ "%.2f"|format(valor_div) }}
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% if item.observacao %}
+                <div class="small mt-1"><span class="text-muted">Obs:</span> {{ item.observacao }}</div>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-info">Nenhum item encontrado.</div>
+    {% endfor %}
+</div>
+
+<a href="{{ url_for('admin.listar_inventarios') }}" class="btn btn-secondary">Voltar</a>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctxPizza = document.getElementById('graficoPizza').getContext('2d');
+    new Chart(ctxPizza, {
+        type: 'pie',
+        data: {
+            labels: {{ labels_pizza|tojson }},
+            datasets: [{ data: {{ data_pizza|tojson }}, backgroundColor: ['#198754', '#ffc107'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    const ctxBarras = document.getElementById('graficoBarras').getContext('2d');
+    new Chart(ctxBarras, {
+        type: 'bar',
+        data: {
+            labels: {{ labels_barras|tojson }},
+            datasets: [{ label: 'Unidades', data: {{ data_barras|tojson }}, backgroundColor: ['#198754', '#dc3545'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+</script>
+{% endblock %}

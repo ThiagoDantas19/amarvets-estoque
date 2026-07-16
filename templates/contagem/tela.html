@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2 class="h5">{{ inventario.referencia }}</h2>
+        <span class="badge bg-info">{{ inventario.setor.nome }}</span>
+    </div>
+    <!-- Barra de progresso geral -->
+    <div class="mt-2">
+        <div class="d-flex justify-content-between small text-muted">
+            <span>Progresso geral</span>
+            <span>{{ contados_geral }}/{{ total_geral }} ({{ pct_geral }}%)</span>
+        </div>
+        <div class="progress" style="height: 10px;">
+            <div class="progress-bar bg-success" role="progressbar"
+                 style="width: {{ pct_geral }}%;"
+                 aria-valuenow="{{ pct_geral }}" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros: busca e status -->
+<form method="GET" class="row g-2 mb-3">
+    <div class="col-6 col-md-4">
+        <input type="text" class="form-control form-control-lg" id="busca" name="busca"
+               value="{{ busca }}" placeholder="Buscar nome/código">
+    </div>
+    <div class="col-4 col-md-3">
+        <select class="form-select form-select-lg" name="status_contagem" onchange="this.form.submit()">
+            <option value="todos" {{ 'selected' if status_contagem == 'todos' }}>Todos</option>
+            <option value="contados" {{ 'selected' if status_contagem == 'contados' }}>Contados</option>
+            <option value="nao_contados" {{ 'selected' if status_contagem == 'nao_contados' }}>Não contados</option>
+        </select>
+    </div>
+    <div class="col-2 col-md-2 d-grid">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-search"></i>
+        </button>
+    </div>
+    <div class="col-12 col-md-3 d-flex align-items-end">
+        <select class="form-select form-select-lg" name="per_page" onchange="this.form.submit()">
+            <option value="25" {{ 'selected' if per_page == 25 }}>25/pág</option>
+            <option value="30" {{ 'selected' if per_page == 30 }}>30/pág</option>
+            <option value="50" {{ 'selected' if per_page == 50 }}>50/pág</option>
+        </select>
+    </div>
+</form>
+
+<!-- ========== VISÃO DESKTOP (tabela) ========== -->
+<div class="d-none d-md-block">
+    <table class="table table-sm table-hover" id="tabela-contagem-desktop">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Produto</th>
+                <th>Unid. Estoque</th>
+                <th>Unid. Consumo</th>
+                <th>Contagem 1</th>
+                <th>Contagem 2</th>
+                <th>Obs.</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in itens %}
+            {% set diff = item.divergencia if item.qtd_contada is not none else None %}
+            <tr data-item-id="{{ item.id }}" class="
+                {% if diff is not none %}
+                    {% if diff != 0 %} table-danger {% else %} table-success {% endif %}
+                {% endif %}
+            ">
+                <td>{{ item.produto.codigo_externo }}</td>
+                <td>{{ item.produto.nome }}</td>
+                <td>{{ item.produto.unidade }}</td>
+                <td>{{ item.produto.unidade_consumo or '—' }}</td>
+                <td>
+                    <input type="number" step="any" min="0" class="form-control form-control-sm qtd-contada no-spinner"
+                           value="{{ item.qtd_contada if item.qtd_contada is not none else '' }}" placeholder="0.00" style="width:100px;">
+                </td>
+                <td>
+                    <input type="number" step="any" min="0" class="form-control form-control-sm qtd-contada2 no-spinner"
+                           value="{{ item.qtd_contada2 if item.qtd_contada2 is not none else '' }}" placeholder="0.00" style="width:100px;">
+                </td>
+                <td>
+                    <input type="text" class="form-control form-control-sm observacao" placeholder="Obs." style="width:120px;" value="{{ item.observacao or '' }}">
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- ========== VISÃO MOBILE (cards) ========== -->
+<div class="d-md-none" id="lista-cards-mobile">
+    {% for item in itens %}
+        {% set diff = item.divergencia if item.qtd_contada is not none else None %}
+        <div class="card mb-3 item-card {{ 'border-success bg-success bg-opacity-10' if diff is not none and diff == 0 else '' }}{{ 'border-danger bg-danger bg-opacity-10' if diff is not none and diff != 0 else '' }}"
+             data-item-id="{{ item.id }}">
+            <div class="card-body py-2 px-3 {% if diff is not none %}pe-5{% endif %}">
+                <div class="row align-items-center">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-bold">{{ item.produto.codigo_externo }}</span>
+                            <small class="text-muted">{{ item.produto.unidade }} / {{ item.produto.unidade_consumo or '—' }}</small>
+                        </div>
+                        <div class="text-truncate" title="{{ item.produto.nome }}">{{ item.produto.nome }}</div>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">C1</span>
+                            <input type="number" step="any" min="0" inputmode="decimal"
+                                   class="form-control qtd-contada no-spinner"
+                                   value="{{ item.qtd_contada if item.qtd_contada is not none else '' }}"
+                                   placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">C2</span>
+                            <input type="number" step="any" min="0" inputmode="decimal"
+                                   class="form-control qtd-contada2 no-spinner"
+                                   value="{{ item.qtd_contada2 if item.qtd_contada2 is not none else '' }}"
+                                   placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="col-12 mt-2">
+                        <input type="text" class="form-control form-control-sm observacao"
+                               placeholder="Obs." value="{{ item.observacao or '' }}">
+                    </div>
+                </div>
+                {% if diff is not none %}
+                    <div class="position-absolute top-0 end-0 p-2">
+                        {% if diff == 0 %}
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                        {% else %}
+                            <i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-info">Nenhum item encontrado.</div>
+    {% endfor %}
+</div>
+
+<!-- Paginação -->
+<nav class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        {% if page > 1 %}
+        <a href="?page={{ page - 1 }}&per_page={{ per_page }}&busca={{ busca }}&status_contagem={{ status_contagem }}"
+           class="btn btn-outline-secondary btn-lg">
+            <i class="bi bi-chevron-left"></i> Anterior
+        </a>
+        {% endif %}
+    </div>
+    <span class="text-muted small">Pág. {{ page }}</span>
+    <div>
+        {% if page * per_page < total_itens %}
+        <a href="?page={{ page + 1 }}&per_page={{ per_page }}&busca={{ busca }}&status_contagem={{ status_contagem }}"
+           class="btn btn-outline-secondary btn-lg">
+            Próximo <i class="bi bi-chevron-right"></i>
+        </a>
+        {% endif %}
+    </div>
+</nav>
+
+<!-- Botão finalizar para DESKTOP (aparece apenas no final, sem sticky) -->
+<div class="d-none d-md-block mt-4 mb-5">
+    <button id="btn-finalizar-desktop" class="btn btn-success btn-lg w-100">
+        <i class="bi bi-check2-all me-2"></i> Finalizar Contagem
+    </button>
+</div>
+
+<!-- Botão finalizar para MOBILE (sticky, transparente) -->
+<div class="d-md-none position-sticky bottom-0 py-2" style="background: transparent;">
+    <button id="btn-finalizar-mobile" class="btn btn-success btn-lg w-100 shadow">
+        <i class="bi bi-check2-all me-2"></i> Finalizar Contagem
+    </button>
+</div>
+
+<style>
+    .item-card {
+        position: relative;
+        border-left: 5px solid transparent;
+    }
+    .no-spinner::-webkit-outer-spin-button,
+    .no-spinner::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    .no-spinner[type=number] {
+        -moz-appearance: textfield;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function atualizarVisual(elemento, data) {
+        if (elemento.tagName === 'TR') {
+            if (data.divergente) {
+                elemento.classList.add('table-danger');
+                elemento.classList.remove('table-success');
+            } else {
+                elemento.classList.add('table-success');
+                elemento.classList.remove('table-danger');
+            }
+        } else {
+            // card
+            if (data.divergente) {
+                elemento.classList.add('border-danger', 'bg-danger', 'bg-opacity-10');
+                elemento.classList.remove('border-success', 'bg-success', 'bg-opacity-10');
+                let iconContainer = elemento.querySelector('.position-absolute');
+                if (!iconContainer) {
+                    iconContainer = document.createElement('div');
+                    iconContainer.className = 'position-absolute top-0 end-0 p-2';
+                    elemento.querySelector('.card-body').appendChild(iconContainer);
+                }
+                iconContainer.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>';
+            } else {
+                elemento.classList.add('border-success', 'bg-success', 'bg-opacity-10');
+                elemento.classList.remove('border-danger', 'bg-danger', 'bg-opacity-10');
+                let iconContainer = elemento.querySelector('.position-absolute');
+                if (!iconContainer) {
+                    iconContainer = document.createElement('div');
+                    iconContainer.className = 'position-absolute top-0 end-0 p-2';
+                    elemento.querySelector('.card-body').appendChild(iconContainer);
+                }
+                iconContainer.innerHTML = '<i class="bi bi-check-circle-fill text-success fs-5"></i>';
+            }
+        }
+    }
+
+    const elementos = document.querySelectorAll('#tabela-contagem-desktop tbody tr, .item-card');
+    elementos.forEach(elemento => {
+        const itemId = elemento.dataset.itemId;
+        const inputQtd = elemento.querySelector('.qtd-contada');
+        const inputQtd2 = elemento.querySelector('.qtd-contada2');
+        const inputObs = elemento.querySelector('.observacao');
+
+        function enviar() {
+            const qtd = inputQtd.value.trim();
+            const qtd2 = inputQtd2.value.trim();
+            fetch(`/contagem/${itemId}/lancar`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    qtd_contada: qtd === '' ? null : parseFloat(qtd),
+                    qtd_contada2: qtd2 === '' ? null : parseFloat(qtd2),
+                    observacao: inputObs.value.trim()
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) {
+                    alert(data.message || 'Erro ao salvar.');
+                    return;
+                }
+                atualizarVisual(elemento, data);
+            })
+            .catch(error => console.error('Erro:', error));
+        }
+
+        inputQtd.addEventListener('blur', enviar);
+        inputQtd2.addEventListener('blur', enviar);
+        inputObs.addEventListener('blur', enviar);
+    });
+
+    function finalizar() {
+        const divergentes = document.querySelectorAll('.table-danger, .item-card.border-danger').length;
+        let msg = 'Deseja finalizar a contagem?';
+        if (divergentes > 0) {
+            msg = `Atenção: ${divergentes} item(ns) com divergência. Deseja finalizar mesmo assim?`;
+        }
+        if (confirm(msg)) {
+            fetch(`/contagem/{{ inventario.id }}/finalizar`, {method:'POST'})
+                .then(() => window.location.href = "{{ url_for('dashboard.index') }}");
+        }
+    }
+
+    const btnDesktop = document.getElementById('btn-finalizar-desktop');
+    const btnMobile = document.getElementById('btn-finalizar-mobile');
+    if (btnDesktop) btnDesktop.addEventListener('click', finalizar);
+    if (btnMobile) btnMobile.addEventListener('click', finalizar);
+</script>
+{% endblock %}
