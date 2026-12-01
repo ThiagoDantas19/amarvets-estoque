@@ -157,7 +157,7 @@ flowchart LR
 ## Estrutura do projeto
 
 ```text
-amarvets-estoque/
+sistema-inventario-estoque/
 ├── app.py                  # factory do Flask, blueprints e configuração
 ├── wsgi.py                 # entrada de produção com Waitress
 ├── database.py             # conexão SQLite e BaseModel
@@ -198,8 +198,8 @@ amarvets-estoque/
 ### Instalação
 
 ```bash
-git clone https://github.com/ThiagoDantas19/amarvets-estoque.git
-cd amarvets-estoque
+git clone https://github.com/ThiagoDantas19/sistema-inventario-estoque.git
+cd sistema-inventario-estoque
 
 python -m venv .venv
 
@@ -335,7 +335,7 @@ erDiagram
 3. Commit com mensagens claras: `git commit -m "feat: adiciona filtro por categoria"`.
 4. Envie para o seu fork e abra um Pull Request.
 
-Sugestões, correções e relatos de bugs são bem-vindos na aba [Issues](https://github.com/ThiagoDantas19/amarvets-estoque/issues).
+Sugestões, correções e relatos de bugs são bem-vindos na aba [Issues](https://github.com/ThiagoDantas19/sistema-inventario-estoque/issues).
 
 ## Licença
 
