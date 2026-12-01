@@ -2,6 +2,12 @@
 venv/
 .venv/
 
+# Credenciais e chaves locais
+.env
+.env.*
+!.env.example
+instance/
+
 # Arquivos do Python
 __pycache__/
 *.pyc

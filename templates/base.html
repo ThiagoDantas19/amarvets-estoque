@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AMARVETS – Contagem de Estoque</title>
+    <title>{{ empresa_config.nome_empresa if empresa_config and empresa_config.nome_empresa else 'Inventário e Estoque' }} – Controle de Estoque</title>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
@@ -30,6 +30,23 @@
         .navbar-brand i {
             margin-right: 6px;
             color: #4fc3f7; /* azul claro para contraste */
+        }
+        .navbar-brand-logo {
+            height: 38px;
+            max-width: 160px;
+            object-fit: contain;
+            background: #ffffff;
+            padding: 3px 7px;
+            border-radius: 8px;
+        }
+        @media (max-width: 575.98px) {
+            .navbar-brand span {
+                display: none;
+            }
+            .navbar-brand-logo {
+                height: 34px;
+                max-width: 130px;
+            }
         }
         .navbar-nav .nav-link {
             color: rgba(255,255,255,0.85) !important;
@@ -84,8 +101,15 @@
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark">
         <div class="container">
-            <a class="navbar-brand" href="{{ url_for('dashboard.index') }}">
-                <i class="bi bi-clipboard-check"></i> AmarVet's
+            <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('dashboard.index') }}">
+                {% if empresa_config and empresa_config.logo %}
+                    <img src="{{ url_for('configuracoes.logo', v=empresa_config.atualizado_em.strftime('%Y%m%d%H%M%S') if empresa_config.atualizado_em else '') }}"
+                         alt="{{ empresa_config.nome_empresa or 'Logo da empresa' }}"
+                         class="navbar-brand-logo">
+                {% else %}
+                    <i class="bi bi-box-seam"></i>
+                {% endif %}
+                <span>{{ empresa_config.nome_empresa if empresa_config and empresa_config.nome_empresa else 'Inventário' }}</span>
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
@@ -107,6 +131,7 @@
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.listar_inventarios') }}"><i class="bi bi-clipboard-data me-1"></i>Inventários</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('relatorios.index') }}"><i class="bi bi-bar-chart me-1"></i>Relatórios</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.listar_importacoes') }}"><i class="bi bi-journal-text me-1"></i>Logs</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('configuracoes.index') }}"><i class="bi bi-building-gear me-1"></i>Empresa</a></li>
                     {% endif %}
                     {% if current_user.perfil == 'visualizador' %}
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('relatorios.index') }}"><i class="bi bi-bar-chart me-1"></i>Relatórios</a></li>
