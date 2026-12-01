@@ -3,7 +3,6 @@ from flask_login import login_required, current_user
 from models import Inventario, InventarioItem, Produto, Setor
 from peewee import fn
 import openpyxl 
-from fpdf import FPDF
 import io
 from datetime import datetime
 
