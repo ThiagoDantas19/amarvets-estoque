@@ -1,236 +1,72 @@
-Projeto de aplicação web para contagem de estoque do hospital veterinário AMARVETS
-===================================================================================
+Sistema de Inventário e Estoque — Documento técnico
+====================================================
 
-Stacks utilizadas:
-  - Python, Flask, Jinja, JavaScript (AJAX), Peewee ORM, SQLite
+Aplicação web para controle de estoque por setor, contagem cega em duas etapas,
+relatórios de divergências e personalização da identidade visual da empresa.
 
-Contexto:
-  Devido a inconsistências na contagem mensal de estoque, foi idealizada uma
-  aplicação web para auxiliar o processo. A contagem ocorre uma vez por mês,
-  dividida em setores (Administrativo, Farmácia, Laboratório, Recepção).
+Stack:
+  - Python, Flask, Jinja2, JavaScript (AJAX)
+  - Peewee ORM
+  - SQLite (modo WAL)
+  - Bootstrap 5, Bootstrap Icons e Chart.js
+  - openpyxl para importação e exportação de planilhas
+  - Waitress para execução em rede interna
 
-Hospedagem:
-  Servidor local (aplicação leve, executada na rede interna).
+Fluxo principal:
+  1. Admin importa a planilha de estoque de um setor.
+  2. Admin cria e abre o inventário do mês.
+  3. Operador realiza a contagem cega dos itens dos seus setores.
+  4. Admin acompanha o progresso e fecha o inventário.
+  5. Admin e visualizador consultam relatórios e exportam os dados.
 
-===================================================================================
-FLUXO ATUAL (IMPLEMENTADO)
-===================================================================================
+Perfis:
+  - admin: administra usuários, setores, produtos, inventários, importações,
+    relatórios e configurações da empresa.
+  - operador: conta inventários em andamento dos setores aos quais está vinculado.
+  - visualizador: consulta relatórios de inventários fechados.
 
-  1. Admin gerencia setores, usuários e associa cada usuário a um ou mais setores.
-  2. Admin importa arquivo Excel por setor → sistema cria/atualiza produtos
-     (com unidade de estoque, consumo, valor de custo) e grava quantidades
-     na tabela `estoque_setor`.
-  3. Admin cria inventário do mês para um setor específico → referência gerada
-     automaticamente no formato "Setor - AAAA-MM". Itens são gerados com
-     `qtd_sistema` copiada do `estoque_setor` daquele setor (inclusive itens
-     com saldo zero, pois podem existir fisicamente).
-  4. Admin **abre** o inventário (status "aberto" → "em_andamento"). Só então
-     o operador consegue visualizá‑lo.
-  5. Operador acessa a tela de contagem (apenas inventários "em_andamento" de
-     seus setores):
-     - Não vê quantidades do sistema.
-     - Visualiza unidades de estoque e consumo.
-     - Preenche Contagem 1 e Contagem 2.
-     - Destaque visual (verde/vermelho) conforme divergência da 1ª contagem,
-       que persiste ao recarregar a página.
-     - Pode filtrar por nome/código, status (contado/não contado/todos) e
-       paginar (25/30/50 itens por página).
-     - Navegação fluida com Tab (sem pop‑ups individuais).
-  6. Operador finaliza sua contagem; alerta se houver itens divergentes.
-  7. Admin fecha o inventário (status "fechado").
-  8. Admin/Visualizador consultam relatórios:
-     - Dashboard com totais (itens contados, não contados, sobras, faltas),
-       valores financeiros das divergências, gráficos de pizza e barras.
-     - Tabela detalhada dos itens com filtros, destaques e coluna "Perda/Ganho".
-  9. Dashboard do admin exibe, em tempo real (polling a cada 30s), cards com
-     progresso dos inventários ativos ("em_andamento"), com barra de progresso
-     e link direto para a contagem.
+Estrutura do banco:
+  - usuarios
+  - setores
+  - usuario_setor (N:N entre usuários e setores)
+  - produtos
+  - estoque_setor (saldo por produto/setor)
+  - inventarios
+  - inventario_itens (snapshot do saldo, contagem 1, contagem 2, divergência)
+  - importacoes
+  - configuracoes (nome da empresa e logo)
 
-===================================================================================
-ESTRUTURA DO BANCO DE DADOS (ATUAL)
-===================================================================================
+Regras relevantes:
+  - A contagem é cega: a tela do operador não exibe a quantidade do sistema.
+  - Inventários só podem ser contados quando estão com status "em andamento".
+  - A divergência é calculada como contagem 1 menos a quantidade do sistema.
+  - Itens com saldo zero também entram no inventário.
+  - A logo é armazenada no banco e servida por uma rota pública para aparecer
+    também na tela de login.
 
-TABELA: usuarios
-- id (int, PK)
-- nome (string, único)
-- senha_hash (string)
-- perfil (string) [admin | operador | visualizador]
-- ativo (bool)
-- criado_em (datetime)
-- ultimo_acesso (datetime, opcional)
+Blueprints:
+  - auth: login e logout.
+  - dashboard: página inicial e progresso dos inventários.
+  - admin: usuários, setores, produtos, importação e inventários.
+  - contagem: seleção, tela de contagem e lançamentos via AJAX.
+  - relatorios: relatórios, detalhes e exportação para Excel.
+  - configuracoes: nome da empresa e upload/remoção da logo.
 
-TABELA: setores
-- id (int, PK)
-- nome (string, único)
-- criado_em (datetime)
-- ultima_importacao (datetime, opcional)
+Estrutura de diretórios:
+  app.py
+  wsgi.py
+  database.py
+  models.py
+  estoque_service.py
+  seed.py
+  requirements.txt
+  blueprints/
+  templates/
+  static/
+  docs/
 
-TABELA: usuario_setor (associação muitos-para-muitos)
-- usuario_id (int, FK -> usuarios.id)
-- setor_id (int, FK -> setores.id)
-- (unique together: usuario_id, setor_id)
-
-TABELA: produtos
-- id (int, PK)
-- codigo_externo (string, único)
-- nome (string)
-- categoria (string, opcional)  -- chamada de "Grupo" na interface
-- unidade (string)              -- sigla de estoque (coluna K)
-- unidade_consumo (string, opcional) -- sigla de consumo (coluna L)
-- valor_custo (float, opcional) -- valor de custo (coluna R)
-- status (string) [ativo | pendente | inativo]
-- criado_em (datetime)
-
-TABELA: estoque_setor
-- id (int, PK)
-- produto_id (int, FK -> produtos.id)
-- setor_id (int, FK -> setores.id)
-- quantidade (float)
-- atualizado_em (datetime)
-- (unique together: produto_id, setor_id)
-
-TABELA: inventarios
-- id (int, PK)
-- referencia (string, único)
-- data_inicio (datetime)
-- data_fechamento (datetime, opcional)
-- status (string) [aberto | em_andamento | fechado]
-- setor_id (int, FK -> setores.id)
-- criado_por (int, FK -> usuarios.id)
-
-TABELA: inventario_itens
-- id (int, PK)
-- inventario_id (int, FK -> inventarios.id)
-- produto_id (int, FK -> produtos.id)
-- qtd_sistema (float)
-- qtd_contada (float, opcional)    -- primeira contagem
-- qtd_contada2 (float, opcional)   -- segunda contagem
-- divergencia (float, opcional)    -- qtd_contada - qtd_sistema
-- observacao (text, opcional)
-- lancado_por (int, FK -> usuarios.id, opcional)
-- (unique together: inventario_id, produto_id)
-
-TABELA: importacoes
-- id (int, PK)
-- nome_arquivo (string)
-- importado_em (datetime)
-- total_linhas (int)
-- novos (int)
-- inativos (int)
-- removidos (int)
-- importado_por (int, FK -> usuarios.id)
-
-===================================================================================
-RELACIONAMENTOS PRINCIPAIS
-===================================================================================
-1. usuarios (1) ←→ (N) setores através de usuario_setor
-2. setores (1) → (N) estoque_setor
-3. produtos (1) → (N) estoque_setor
-4. setores (1) → (N) inventarios
-5. inventarios (1) → (N) inventario_itens
-6. produtos (1) → (N) inventario_itens
-7. usuarios (1) → (N) inventarios (criado_por)
-8. usuarios (1) → (N) inventario_itens (lancado_por)
-
-===================================================================================
-ESTRUTURA LÓGICA BACKEND (BLUEPRINTS)
-===================================================================================
-- auth:          login / logout
-- dashboard:     página inicial com cards por perfil + endpoint de progresso
-- admin:         gestão de usuários (com múltiplos setores), CRUD de setores,
-                 gestão de produtos (listagem com filtros), importação Excel,
-                 gerenciamento de inventários (criar, abrir, fechar, ver itens)
-- contagem:      iniciar contagem (filtrada por setores do operador),
-                 tela de lançamento (com AJAX, busca, paginação, status),
-                 finalizar contagem
-- relatorios:    listagem de inventários fechados, dashboard com gráficos
-                 (Chart.js), tabela detalhada de itens com filtros.
-
-Funcionalidades implementadas:
-  ✔ Autenticação e perfis (admin, operador, visualizador) com rotas protegidas
-  ✔ Gestão de setores (CRUD) e associação múltipla a usuários
-  ✔ Importação de planilha Excel por setor (com mapeamento completo das colunas)
-  ✔ Catálogo de produtos com unidade de estoque, consumo e valor de custo
-  ✔ Listagem de produtos com filtros (setor, status, grupo, unidade, busca)
-  ✔ Criação de inventário por setor com referência padronizada (Setor - AAAA-MM)
-  ✔ Verificação de estoque importado antes de criar inventário
-  ✔ Itens com saldo zero são incluídos na contagem
-  ✔ Abertura de inventário obrigatória (status "aberto" → "em_andamento")
-  ✔ Contagem com dois campos (Contagem 1 e 2), destaque visual persistente
-  ✔ Filtros na contagem: busca, status (contado/não contado/todos), paginação
-  ✔ Seleção de inventário do operador com cards e progresso
-  ✔ Dashboard do admin com cards de progresso e atualização em tempo real (AJAX)
-  ✔ Página de itens do inventário com cards, gráficos e coluna Perda/Ganho
-  ✔ Relatórios com dashboard financeiro, gráficos e tabela detalhada
-  ✔ Navbar adaptativa por perfil, design responsivo com Bootstrap 5
-  ✔ Ícones (Bootstrap Icons) e estilos visuais modernos
-  ✔ Exportação de dados para Excel
-
-===================================================================================
-ESTRUTURA FRONTEND (TEMPLATES)
-===================================================================================
-- base.html:                     layout comum (Bootstrap 5, navbar dinâmica)
-- auth/login.html:               formulário de login
-- dashboard/index.html:          cards de acesso por perfil + progresso admin
-- admin/listar_usuarios.html:    tabela de usuários com ações
-- admin/form_usuario.html:       formulário com checkboxes de setores
-- admin/listar_setores.html:     CRUD de setores
-- admin/form_setor.html:         formulário de criação/edição de setor
-- admin/listar_inventarios.html: lista de inventários com filtros e progresso
-- admin/form_inventario.html:    criação com seleção de setor e mês/ano
-- admin/itens_inventario.html:   visualização detalhada (cards, gráficos, tabela)
-- admin/listar_produtos.html:    tabela com filtros e colunas completas
-- admin/importar.html:           upload de Excel com seleção de setor
-- contagem/tela.html:            tela do operador com busca, paginação, dois campos
-- contagem/selecionar.html:      seleção de inventário (cards com progresso)
-- relatorios/index.html:         lista de inventários fechados
-- relatorios/detalhe.html:       dashboard do inventário (gráficos, totais)
-- relatorios/itens.html:         tabela de itens (leitura) com filtros
-
-Recursos utilizados:
-  - Bootstrap 5 (CDN) e Bootstrap Icons
-  - Chart.js (CDN) para gráficos
-  - JavaScript vanilla para AJAX e interações dinâmicas
-  - Fonte Inter (Google Fonts) para melhor legibilidade
-  - Gradientes e sombras para uma interface mais agradável
-
-===================================================================================
-DIRETÓRIOS PRINCIPAIS
-===================================================================================
-/home/thiago/Projeto_Estoque/
-├── app.py
-├── database.py
-├── models.py
-├── estoque_service.py
-├── seed.py
-├── requirements.txt
-├── amarvets_estoque.db
-├── blueprints/
-│   ├── auth.py
-│   ├── dashboard.py
-│   ├── admin.py
-│   ├── contagem.py
-│   └── relatorios.py
-├── templates/
-│   ├── base.html
-│   ├── auth/login.html
-│   ├── dashboard/index.html
-│   ├── admin/
-│   │   ├── listar_usuarios.html
-│   │   ├── form_usuario.html
-│   │   ├── listar_inventarios.html
-│   │   ├── form_inventario.html
-│   │   ├── itens_inventario.html
-│   │   ├── listar_produtos.html
-│   │   ├── listar_setores.html
-│   │   ├── form_setor.html
-│   │   └── importar.html
-│   ├── contagem/
-│   │   ├── tela.html
-│   │   └── selecionar.html
-│   └── relatorios/
-│       ├── index.html
-│       ├── detalhe.html
-│       └── itens.html
-└── static/
-    └── style.css
+Segurança:
+  - SECRET_KEY, senhas e caminhos do banco vêm de variáveis de ambiente.
+  - O seed não contém senhas padrão; gera senhas aleatórias quando necessário.
+  - .env, banco SQLite, chaves locais e ambiente virtual não são versionados.
+  - A logo aceita apenas PNG, JPG/JPEG e WebP, com limite de 2 MB.

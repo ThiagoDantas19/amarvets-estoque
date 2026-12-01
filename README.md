@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="AmarVet's Estoque — controle de estoque e contagem mensal do Hospital Veterinário AMARVETS" width="100%">
+  <img src="docs/banner.svg" alt="Sistema de Inventário e Estoque" width="100%">
 </p>
 
 <p align="center">
@@ -12,12 +12,13 @@
 </p>
 
 <p align="center">
-  Sistema web interno para <strong>controle de estoque e contagem mensal</strong> do Hospital Veterinário AMARVETS.
+  Sistema web para <strong>controle de inventário e estoque</strong>, com contagem cega, importação de Excel, relatórios e identidade visual personalizável.
 </p>
 
 <p align="center">
   <a href="#sobre-o-projeto">Sobre</a> •
   <a href="#funcionalidades">Funcionalidades</a> •
+  <a href="#personalização-da-empresa">Logo da empresa</a> •
   <a href="#capturas-de-tela">Capturas</a> •
   <a href="#como-executar">Como executar</a> •
   <a href="#modelo-de-dados">Modelo de dados</a>
@@ -27,9 +28,9 @@
 
 ## Sobre o projeto
 
-O **AmarVet's Estoque** nasceu de uma dor operacional: a contagem mensal de estoque do hospital veterinário era feita em planilhas paralelas, o que dificultava encontrar divergências, comparar saldos e entender o impacto financeiro das perdas.
+O **Sistema de Inventário e Estoque** centraliza o catálogo de produtos, o saldo de cada setor e todo o ciclo de inventário em uma única aplicação web. A contagem é **cega** (o operador não vê a quantidade do sistema), feita em **duas etapas** e revisada por destaques visuais de divergência.
 
-O sistema centraliza o catálogo de produtos, o estoque de cada setor e todo o ciclo de inventário em uma única aplicação web. A contagem é **cega** (o operador não vê a quantidade do sistema), feita em **duas etapas** e revisada por destaques visuais de divergência. No fim, admin e visualizadores consultam relatórios com sobras, faltas e valores em reais.
+No fim do processo, administradores e visualizadores consultam relatórios com sobras, faltas e valores financeiros. A identidade visual do sistema é configurável: o administrador pode informar o nome da empresa e enviar a logo que aparece na navbar e na tela de login.
 
 ### O que o sistema resolve
 
@@ -38,6 +39,7 @@ O sistema centraliza o catálogo de produtos, o estoque de cada setor e todo o c
 - Permite conferência dupla e registro de observações por item.
 - Mostra o impacto financeiro das divergências por setor e por inventário.
 - Mantém histórico de importações, inventários e responsáveis por cada lançamento.
+- Adapta a interface à empresa, sem precisar alterar o código.
 
 ## Funcionalidades
 
@@ -48,6 +50,7 @@ O sistema centraliza o catálogo de produtos, o estoque de cada setor e todo o c
 - CRUD de setores e associação de cada usuário a um ou mais setores.
 - Ativação e desativação de usuários sem excluir o histórico.
 - Registro de importações com arquivo, data, totais e responsável.
+- Tela **Empresa** para alterar o nome e a logo da organização.
 
 ### Estoque e inventário
 
@@ -82,12 +85,29 @@ O sistema centraliza o catálogo de produtos, o estoque de cada setor e todo o c
 
 - Interface responsiva com Bootstrap 5 e Bootstrap Icons.
 - Navbar adaptada ao perfil do usuário.
+- Nome e logo da empresa exibidos em todas as páginas.
 - Fonte Inter, gradientes suaves e cards com sombra.
 - Feedback por mensagens flash e indicadores de progresso.
 
+## Personalização da empresa
+
+Acesse **Admin → Empresa** para configurar:
+
+- **Nome da empresa** — exibido na navbar, no título das páginas e no login.
+- **Logo** — enviada por upload e exibida na navbar e na tela de login.
+
+Detalhes da implementação:
+
+- Formatos aceitos: **PNG, JPG/JPEG e WebP**.
+- Tamanho máximo: **2 MB**.
+- A imagem é validada pela extensão, pelo tamanho e pela assinatura binária do arquivo.
+- A logo fica armazenada no banco de dados, então o backup do `.db` já inclui a identidade visual.
+- É possível remover a logo e voltar ao ícone padrão.
+- Sem configuração, o sistema usa o nome **Inventário** e um ícone neutro.
+
 ## Capturas de tela
 
-> Capturas feitas com **dados fictícios de demonstração**. Nenhuma informação real de estoque ou de pacientes é exibida.
+> Capturas feitas com **dados fictícios de demonstração**. Nenhuma informação real é exibida.
 
 <p align="center">
   <img src="docs/screenshots/02-dashboard.png" alt="Dashboard do administrador com progresso dos inventários" width="100%">
@@ -102,17 +122,18 @@ O sistema centraliza o catálogo de produtos, o estoque de cada setor e todo o c
 | ![Relatórios gerais](docs/screenshots/07-relatorios.png) | ![Relatório detalhado](docs/screenshots/08-relatorio-detalhe.png) |
 
 <details>
-<summary><strong>Inventários e catálogo de produtos</strong></summary>
+<summary><strong>Configuração da empresa e catálogo de produtos</strong></summary>
 <p align="center">
-  <img src="docs/screenshots/04-inventarios.png" alt="Lista de inventários" width="49%">
+  <img src="docs/screenshots/10-configuracoes.png" alt="Tela de configuração do nome e da logo da empresa" width="49%">
   <img src="docs/screenshots/06-produtos.png" alt="Catálogo de produtos" width="49%">
 </p>
 </details>
 
 <details>
-<summary><strong>Versão mobile</strong></summary>
+<summary><strong>Inventários e versão mobile</strong></summary>
 <p align="center">
-  <img src="docs/screenshots/09-mobile.png" alt="Tela de contagem em dispositivo móvel" width="320">
+  <img src="docs/screenshots/04-inventarios.png" alt="Lista de inventários" width="49%">
+  <img src="docs/screenshots/09-mobile.png" alt="Tela de contagem em dispositivo móvel" width="220">
 </p>
 </details>
 
@@ -158,25 +179,28 @@ flowchart LR
 
 ```text
 sistema-inventario-estoque/
-├── app.py                  # factory do Flask, blueprints e configuração
-├── wsgi.py                 # entrada de produção com Waitress
-├── database.py             # conexão SQLite e BaseModel
-├── models.py               # modelos Peewee
-├── estoque_service.py      # consultas de estoque por setor
-├── seed.py                 # setores e usuários iniciais
+├── app.py                       # factory do Flask, blueprints e configuração da empresa
+├── wsgi.py                      # entrada de produção com Waitress
+├── database.py                  # conexão SQLite e resolução do caminho do banco
+├── models.py                    # modelos Peewee, incluindo Configuracao
+├── estoque_service.py           # consultas de estoque por setor
+├── seed.py                      # setores, usuários iniciais e configuração padrão
 ├── requirements.txt
-├── projeto                 # documento funcional/técnico original
+├── .env.example
+├── projeto                      # documento funcional/técnico
 ├── blueprints/
-│   ├── auth.py             # login e logout
-│   ├── dashboard.py        # dashboard e progresso
-│   ├── admin.py            # usuários, setores, produtos, inventários e importação
-│   ├── contagem.py         # contagem e lançamentos AJAX
-│   └── relatorios.py       # relatórios e exportação Excel
+│   ├── auth.py                  # login e logout
+│   ├── dashboard.py             # dashboard e progresso
+│   ├── admin.py                 # usuários, setores, produtos, inventários e importação
+│   ├── contagem.py              # contagem e lançamentos AJAX
+│   ├── relatorios.py            # relatórios e exportação Excel
+│   └── configuracoes.py         # nome e logo da empresa
 ├── templates/
 │   ├── base.html
 │   ├── auth/
 │   ├── dashboard/
 │   ├── admin/
+│   │   └── configuracoes.html   # tela Admin → Empresa
 │   ├── contagem/
 │   └── relatorios/
 ├── static/
@@ -212,13 +236,26 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+### Variáveis de ambiente
+
+O projeto **não carrega `.env` automaticamente**. Configure as variáveis no sistema operacional ou no serviço que executa a aplicação. O arquivo [`.env.example`](.env.example) serve apenas como referência.
+
+| Variável | Obrigatória | Descrição |
+|---|:---:|---|
+| `SECRET_KEY` | Recomendada | Chave de assinatura das sessões. Se ausente, o app gera e persiste uma chave local em `instance/secret_key`. |
+| `ADMIN_PASSWORD` | Recomendada | Senha do usuário `admin` criado pelo `seed.py`. |
+| `OPERATOR_PASSWORD` | Opcional | Senha do usuário `operador1` criado pelo `seed.py`. |
+| `DATABASE_PATH` | Opcional | Caminho do banco SQLite. Padrão: `inventario_estoque.db`. |
+
+> **Importante:** não existem mais senhas padrão no código. Se `ADMIN_PASSWORD` ou `OPERATOR_PASSWORD` não forem definidas, o `seed.py` gera uma senha aleatória e a exibe **uma única vez** no terminal.
+
 ### Banco e dados iniciais
 
 ```bash
 python seed.py
 ```
 
-O `seed.py` é idempotente: cria os setores **Administrativo**, **Farmácia**, **Laboratório** e **Recepção**, além dos usuários de teste. O banco `amarvets_estoque.db` é criado automaticamente e não vai para o Git.
+O `seed.py` é idempotente: cria os setores de exemplo, a configuração inicial da empresa e os usuários que ainda não existem. O banco é criado automaticamente e não vai para o Git.
 
 ### Desenvolvimento
 
@@ -230,38 +267,32 @@ Acesse **http://localhost:5000**. O servidor de desenvolvimento roda com `debug=
 
 ### Produção (rede interna)
 
-Defina uma `SECRET_KEY` forte antes de subir o servidor:
+Defina a `SECRET_KEY` e as senhas antes de subir o servidor:
 
 ```powershell
 # Windows PowerShell
 $env:SECRET_KEY = "troque-por-uma-chave-longa-e-aleatoria"
+$env:ADMIN_PASSWORD = "troque-por-uma-senha-forte"
 python wsgi.py
 ```
 
 ```bash
 # Linux / macOS
 export SECRET_KEY="troque-por-uma-chave-longa-e-aleatoria"
+export ADMIN_PASSWORD="troque-por-uma-senha-forte"
 python wsgi.py
 ```
 
 O Waitress sobe em **http://0.0.0.0:8000**, permitindo acesso de outros dispositivos da rede interna.
 
-| Variável | Obrigatória | Descrição |
-|---|:---:|---|
-| `SECRET_KEY` | Recomendada | Chave de assinatura das sessões do Flask. Sem ela, o app usa um valor inseguro de desenvolvimento. |
+## Segurança e credenciais
 
-## Acesso inicial
-
-| Usuário | Senha | Perfil | Setores |
-|---|---|---|---|
-| `admin` | `admin123` | admin | Todos |
-| `operador1` | `operador123` | operador | Farmácia e Laboratório |
-
-> **Atenção:** essas credenciais existem apenas para facilitar o primeiro acesso. Troque as senhas e defina uma `SECRET_KEY` forte antes de disponibilizar o sistema na rede.
-
-<p align="center">
-  <img src="docs/screenshots/01-login.png" alt="Tela de login" width="70%">
-</p>
+- Não versione `.env`, chaves, senhas ou bancos de dados — eles já estão no `.gitignore`.
+- Troque qualquer senha que já tenha sido publicada ou compartilhada.
+- Use uma `SECRET_KEY` longa e exclusiva por ambiente.
+- Em acesso externo, use HTTPS e um proxy reverso.
+- Faça backup do arquivo `.db`; ele contém os dados e a logo da empresa.
+- O `seed.py` não redefine senhas de usuários existentes; ele apenas cria usuários ausentes.
 
 ## Importação de planilha
 
@@ -286,8 +317,8 @@ A importação é feita **por setor** e usa a primeira aba do arquivo. A primeir
 
 | Perfil | Pode fazer | Restrições |
 |---|---|---|
-| **Admin** | Gerenciar usuários, setores, produtos e inventários; importar planilhas; abrir/fechar inventários; acessar relatórios e logs | — |
-| **Operador** | Visualizar e contar inventários `em andamento` dos seus setores; lançar contagem 1 e 2 | Não acessa administração nem relatórios |
+| **Admin** | Gerenciar usuários, setores, produtos e inventários; importar planilhas; abrir/fechar inventários; acessar relatórios, logs e configurações da empresa | — |
+| **Operador** | Visualizar e contar inventários `em andamento` dos seus setores; lançar contagem 1 e 2 | Não acessa administração, relatórios nem configurações |
 | **Visualizador** | Consultar relatórios de inventários fechados e exportar Excel | Não conta, não importa e não administra |
 
 ## Modelo de dados
@@ -309,14 +340,16 @@ erDiagram
 - `usuario_setor`: associação muitos-para-muitos entre usuários e setores.
 - `estoque_setor`: saldo atual de cada produto em cada setor (único por produto/setor).
 - `inventario_item`: snapshot do saldo do sistema no momento da criação, mais as duas contagens, divergência e observação.
+- `configuracoes`: nome da empresa e logo (armazenada como binário no banco).
 
 ## Decisões técnicas
 
 - **Contagem cega:** o operador não recebe `qtd_sistema` na tela, reduzindo a tendência de "copiar" o saldo do sistema.
 - **SQLite em modo WAL:** leve, sem servidor dedicado e adequado ao uso em rede interna por uma equipe pequena.
 - **Renderização no servidor + AJAX pontual:** menos complexidade que uma SPA, mantendo o lançamento de itens fluido.
+- **Logo no banco:** simplifica backup e evita depender de permissões de escrita em pastas estáticas.
 - **Seed idempotente:** pode ser executado mais de uma vez sem duplicar setores ou usuários.
-- **Dados fora do Git:** banco SQLite, planilhas e ambiente virtual estão no `.gitignore`.
+- **Dados fora do Git:** banco SQLite, planilhas, `.env` e chaves locais estão no `.gitignore`.
 
 ## Limitações e próximos passos
 
@@ -344,5 +377,5 @@ Este projeto não possui uma licença de código aberto definida. O código est�
 ---
 
 <p align="center">
-  Desenvolvido para o <strong>Hospital Veterinário AMARVETS</strong> 🐾
+  Sistema de inventário e estoque — feito com Flask, SQLite e Bootstrap.
 </p>

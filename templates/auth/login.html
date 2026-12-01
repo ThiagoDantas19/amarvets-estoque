@@ -1,19 +1,41 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-4">
-        <h2 class="mb-4">Login</h2>
-        <form method="POST">
-            <div class="mb-3">
-                <label for="nome" class="form-label">Usuário</label>
-                <input type="text" class="form-control" id="nome" name="nome" required autofocus>
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6 col-lg-4">
+        <div class="card p-4 p-md-5">
+            <div class="text-center mb-4">
+                {% if empresa_config and empresa_config.logo %}
+                    <img src="{{ url_for('configuracoes.logo', v=empresa_config.atualizado_em.strftime('%Y%m%d%H%M%S') if empresa_config.atualizado_em else '') }}"
+                         alt="{{ empresa_config.nome_empresa or 'Logo da empresa' }}"
+                         class="login-logo mb-3">
+                {% else %}
+                    <i class="bi bi-box-seam text-primary mb-3 d-inline-block" style="font-size: 3rem;"></i>
+                {% endif %}
+                <h2 class="h4 mb-1">Acessar o sistema</h2>
+                <p class="text-muted mb-0">
+                    {{ empresa_config.nome_empresa if empresa_config and empresa_config.nome_empresa else 'Controle de estoque e inventário' }}
+                </p>
             </div>
-            <div class="mb-3">
-                <label for="senha" class="form-label">Senha</label>
-                <input type="password" class="form-control" id="senha" name="senha" required>
-            </div>
-            <button type="submit" class="btn btn-primary w-100">Entrar</button>
-        </form>
+            <form method="POST">
+                <div class="mb-3">
+                    <label for="nome" class="form-label">Usuário</label>
+                    <input type="text" class="form-control form-control-lg" id="nome" name="nome" required autofocus>
+                </div>
+                <div class="mb-4">
+                    <label for="senha" class="form-label">Senha</label>
+                    <input type="password" class="form-control form-control-lg" id="senha" name="senha" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100">Entrar</button>
+            </form>
+        </div>
     </div>
 </div>
+
+<style>
+    .login-logo {
+        max-height: 80px;
+        max-width: 240px;
+        object-fit: contain;
+    }
+</style>
 {% endblock %}

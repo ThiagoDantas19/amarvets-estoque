@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 mb-1"><i class="bi bi-building-gear me-2"></i>Configurações da empresa</h2>
+        <p class="text-muted mb-0">Personalize o nome e a logo exibidos no sistema.</p>
+    </div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Voltar
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card p-4">
+            <form method="POST" enctype="multipart/form-data">
+                <div class="mb-4">
+                    <label for="nome_empresa" class="form-label fw-semibold">Nome da empresa</label>
+                    <input type="text" class="form-control form-control-lg" id="nome_empresa"
+                           name="nome_empresa" maxlength="120" required
+                           value="{{ config.nome_empresa or '' }}"
+                           placeholder="Ex.: Minha Empresa">
+                    <div class="form-text">Esse nome aparece na barra superior e no título das páginas.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="logo" class="form-label fw-semibold">Logo da empresa</label>
+                    <input type="file" class="form-control" id="logo" name="logo"
+                           accept=".png,.jpg,.jpeg,.webp">
+                    <div class="form-text">
+                        PNG, JPG ou WebP, até 2 MB. Recomendado: fundo transparente e formato horizontal.
+                    </div>
+                </div>
+
+                {% if config.logo %}
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" value="1" id="remover_logo" name="remover_logo">
+                    <label class="form-check-label text-danger" for="remover_logo">
+                        Remover a logo atual
+                    </label>
+                </div>
+                {% endif %}
+
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-check2-circle me-1"></i> Salvar configurações
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card p-4 h-100">
+            <h5 class="mb-3">Pré-visualização</h5>
+            <div class="preview-navbar d-flex align-items-center gap-2 p-3 rounded-3 mb-3">
+                {% if config.logo %}
+                    <img src="{{ url_for('configuracoes.logo', v=config.atualizado_em.strftime('%Y%m%d%H%M%S') if config.atualizado_em else '') }}"
+                         alt="Logo da empresa" class="preview-logo">
+                {% else %}
+                    <i class="bi bi-box-seam fs-3 text-info"></i>
+                {% endif %}
+                <span class="fw-bold text-white fs-5">{{ config.nome_empresa or 'Inventário' }}</span>
+            </div>
+            <p class="text-muted small mb-0">
+                A logo aparece na navbar de todas as páginas, inclusive na tela de login.
+                Ela fica armazenada no banco de dados, junto com as demais informações do sistema.
+            </p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .preview-navbar {
+        background: #1e3a5f;
+        min-height: 72px;
+    }
+    .preview-logo {
+        height: 44px;
+        max-width: 160px;
+        object-fit: contain;
+        background: #ffffff;
+        padding: 3px 7px;
+        border-radius: 8px;
+    }
+</style>
+{% endblock %}

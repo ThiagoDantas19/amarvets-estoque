@@ -1,7 +1,7 @@
 import datetime
 from peewee import (
     CharField, TextField, DateTimeField, BooleanField,
-    FloatField, ForeignKeyField, Check, IntegerField
+    FloatField, ForeignKeyField, Check, IntegerField, BlobField
 )
 from database import BaseModel
 
@@ -50,7 +50,6 @@ class Produto(BaseModel):
     nome = CharField(max_length=200)
     categoria = CharField(max_length=100, null=True)
     unidade = CharField(max_length=10, default='UN')
-    unidade = CharField(max_length=10, default='UN')            
     unidade_consumo = CharField(max_length=10, null=True)       
     valor_custo = FloatField(null=True, default=None)           
     status = CharField(max_length=20, default='pendente', constraints=[
@@ -113,3 +112,15 @@ class Importacao(BaseModel):
 
     class Meta:
         table_name = 'importacoes'
+
+class Configuracao(BaseModel):
+    """Configuração visual da empresa (singleton)."""
+
+    nome_empresa = CharField(max_length=120, default='Minha Empresa')
+    logo = BlobField(null=True)
+    logo_mimetype = CharField(max_length=50, null=True)
+    logo_nome = CharField(max_length=255, null=True)
+    atualizado_em = DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        table_name = 'configuracoes'
