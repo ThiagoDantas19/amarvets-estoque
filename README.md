@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Sistema de Inventário e Estoque" width="100%">
+  <img src="docs/banner-v2.svg" alt="Sistema de Inventário e Estoque" width="100%">
 </p>
 
 <p align="center">
@@ -110,30 +110,30 @@ Detalhes da implementação:
 > Capturas feitas com **dados fictícios de demonstração**. Nenhuma informação real é exibida.
 
 <p align="center">
-  <img src="docs/screenshots/02-dashboard.png" alt="Dashboard do administrador com progresso dos inventários" width="100%">
+  <img src="docs/screenshots/v2/02-dashboard.png" alt="Dashboard do administrador com progresso dos inventários" width="100%">
 </p>
 
 | Contagem cega | Itens do inventário |
 |:---:|:---:|
-| ![Tela de contagem](docs/screenshots/03-contagem.png) | ![Itens do inventário](docs/screenshots/05-itens-inventario.png) |
+| ![Tela de contagem](docs/screenshots/v2/03-contagem.png) | ![Itens do inventário](docs/screenshots/v2/05-itens-inventario.png) |
 
 | Relatórios gerais | Relatório detalhado |
 |:---:|:---:|
-| ![Relatórios gerais](docs/screenshots/07-relatorios.png) | ![Relatório detalhado](docs/screenshots/08-relatorio-detalhe.png) |
+| ![Relatórios gerais](docs/screenshots/v2/07-relatorios.png) | ![Relatório detalhado](docs/screenshots/v2/08-relatorio-detalhe.png) |
 
 <details>
 <summary><strong>Configuração da empresa e catálogo de produtos</strong></summary>
 <p align="center">
-  <img src="docs/screenshots/10-configuracoes.png" alt="Tela de configuração do nome e da logo da empresa" width="49%">
-  <img src="docs/screenshots/06-produtos.png" alt="Catálogo de produtos" width="49%">
+  <img src="docs/screenshots/v2/10-configuracoes.png" alt="Tela de configuração do nome e da logo da empresa" width="49%">
+  <img src="docs/screenshots/v2/06-produtos.png" alt="Catálogo de produtos" width="49%">
 </p>
 </details>
 
 <details>
 <summary><strong>Inventários e versão mobile</strong></summary>
 <p align="center">
-  <img src="docs/screenshots/04-inventarios.png" alt="Lista de inventários" width="49%">
-  <img src="docs/screenshots/09-mobile.png" alt="Tela de contagem em dispositivo móvel" width="220">
+  <img src="docs/screenshots/v2/04-inventarios.png" alt="Lista de inventários" width="49%">
+  <img src="docs/screenshots/v2/09-mobile.png" alt="Tela de contagem em dispositivo móvel" width="220">
 </p>
 </details>
 
@@ -207,8 +207,9 @@ sistema-inventario-estoque/
 │   ├── cru.js
 │   └── style.css
 └── docs/
-    ├── banner.svg
+    ├── banner-v2.svg
     └── screenshots/
+        └── v2/
 ```
 
 ## Como executar
